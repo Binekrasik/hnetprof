@@ -91,4 +91,4 @@ and server in `run/client` and `run/server`.
 
 ## License
 
-[MIT](LICENSE)
+[GPL-3.0-only](LICENSE)
