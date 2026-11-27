@@ -1,0 +1,40 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "${mod_license}"
+issueTrackerURL = "https://github.com/binekrasik/hnetprof/issues"
+
+[[mods]]
+modId = "${mod_id}"
+version = "${mod_version}"
+displayName = "${mod_name}"
+authors = "${mod_authors}"
+displayURL = "https://github.com/binekrasik/hnetprof"
+description = '''
+Measures ping, jitter and packet loss between a server and each of its players. Operators can watch any player's connection live with /netprof, and players with the mod see their own statistics in a configurable widget. Clients without the mod can still join.
+'''
+# Only one side needs the mod, so the server list never flags a server as incompatible because of it.
+displayTest = "IGNORE_ALL_VERSION"
+
+[modproperties.${mod_id}]
+"sodium:config_api_user" = "dev.binekrasik.hnetprof.client.sodium.SodiumOptions"
+
+[[dependencies.${mod_id}]]
+modId = "neoforge"
+type = "required"
+versionRange = "[${neo_version},)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "minecraft"
+type = "required"
+versionRange = "${minecraft_version_range}"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "sodium"
+type = "required"
+versionRange = "${sodium_version_range}"
+ordering = "NONE"
+side = "CLIENT"
