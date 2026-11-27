@@ -9,3 +9,9 @@ plugins {
 }
 
 rootProject.name = 'hnetprof'
+
+// Every directory in versions/ is a build of the mod for one Minecraft version.
+file('versions').eachDir { dir ->
+    include dir.name
+    project(":${dir.name}").projectDir = dir
+}

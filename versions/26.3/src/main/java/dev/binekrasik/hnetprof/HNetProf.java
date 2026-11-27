@@ -25,7 +25,7 @@ public final class HNetProf {
     private static final String PROTOCOL_VERSION = "1";
 
     public HNetProf(IEventBus modBus, ModContainer container) {
-        container.registerConfig(ModConfig.Type.LOCAL, ServerConfig.SPEC);
+        container.registerConfig(ModConfig.Type.LOCAL, ServerConfig.SPEC, ServerConfig.FILE_NAME);
 
         modBus.addListener(HNetProf::registerPayloads);
         modBus.addListener(HNetProf::onConfigReload);

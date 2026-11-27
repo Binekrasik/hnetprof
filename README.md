@@ -6,14 +6,19 @@ Server operators can watch any player's connection live in chat. Players who ins
 on-screen widget with their own numbers, configured from Sodium's video settings. Players without the mod can
 still join a server that runs it, and the server measures their connection too.
 
-Built for Minecraft 26.3, NeoForge 26.3.0.118 and Sodium 0.9.3.
+| Minecraft | NeoForge   | Sodium (client only) |
+|-----------|------------|----------------------|
+| 26.3      | 26.3.0.118 | 0.9.3 or later 0.9.x |
+| 1.21.1    | 21.1.267   | 0.8.13 or later 0.8.x |
+
+Each Minecraft version has its own jar, named `hnetprof-<version>+mc<minecraft version>.jar`. They behave the same.
 
 ## Installing
 
 | Side   | What to install          | Notes                                                                      |
 |--------|--------------------------|----------------------------------------------------------------------------|
 | Server | HNetProf                 | Sodium isn't needed on a dedicated server.                                 |
-| Client | HNetProf, Sodium 0.9.x   | Optional. Without it a player can still join, just without the widget.     |
+| Client | HNetProf, Sodium         | Optional. Without it a player can still join, just without the widget.     |
 
 The mod also works in singleplayer and on LAN worlds, since the integrated server runs it too.
 
@@ -58,7 +63,7 @@ All statistics cover the last 30 seconds of probes:
 
 ### Server
 
-`config/hnetprof-local.toml` is created on first start. Changes apply without a restart, and the measurement
+`config/hnetprof-server.toml` is created on first start. Changes apply without a restart, and the measurement
 window starts over when probe settings change.
 
 | Key                    | Default | Meaning                                                   |
@@ -80,14 +85,19 @@ list, which is the only number a vanilla server provides.
 
 ## Building
 
-You need JDK 25.
+You need JDK 25. Gradle downloads JDK 21 for the 1.21.1 build if it isn't installed.
 
 ```
 ./gradlew build
 ```
 
-The jar ends up in `build/libs/`. `./gradlew runClient` and `./gradlew runServer` start a development client
-and server in `run/client` and `run/server`.
+This builds every Minecraft version. Each jar ends up in `versions/<minecraft version>/build/libs/`.
+
+Code shared by all versions lives in `common/`. Each directory in `versions/` holds the classes that differ for one
+Minecraft version, and its `gradle.properties` sets the Minecraft, NeoForge and Sodium versions it builds against.
+
+To start a development client or server for one version, run its tasks, for example
+`./gradlew :1.21.1:runClient` or `./gradlew :26.3:runServer`. They run in `versions/<minecraft version>/run/`.
 
 ## License
 

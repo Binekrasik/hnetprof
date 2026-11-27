@@ -3,10 +3,11 @@ package dev.binekrasik.hnetprof;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
- * Server-side settings, stored in {@code config/hnetprof-local.toml}. The file isn't synced to
+ * Server-side settings, stored in {@code config/hnetprof-server.toml}. The file isn't synced to
  * clients, so players without the mod can join.
  */
 public final class ServerConfig {
+    public static final String FILE_NAME = HNetProf.MOD_ID + "-server.toml";
     public static final ModConfigSpec SPEC;
     public static final ModConfigSpec.IntValue PROBE_INTERVAL_MS;
     public static final ModConfigSpec.IntValue LOSS_TIMEOUT_MS;

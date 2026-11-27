@@ -1,109 +1,147 @@
 plugins {
-    id 'java-library'
-    id 'net.neoforged.moddev' version '2.0.149'
-    id 'idea'
+    id 'net.neoforged.moddev' version '2.0.149' apply false
 }
 
 tasks.named('wrapper', Wrapper).configure {
     distributionType = Wrapper.DistributionType.BIN
 }
 
-version = "${mod_version}+mc${minecraft_version}"
-group = mod_group_id
+// Code in common/ compiles into every version. Code that differs between Minecraft versions lives in
+// versions/<minecraft version>/src, which also sets the versions to build against in gradle.properties.
+var common = file('common/src')
+var license = file('LICENSE')
 
-base {
-    archivesName = mod_id
-}
+subprojects {
+    apply plugin: 'java-library'
+    apply plugin: 'net.neoforged.moddev'
+    apply plugin: 'idea'
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+    version = "${mod_version}+mc${minecraft_version}"
+    group = mod_group_id
 
-repositories {
-    maven {
-        name = 'CaffeineMC'
-        url = 'https://maven.caffeinemc.net/releases'
-        content { includeGroup 'net.caffeinemc' }
+    base {
+        archivesName = mod_id
     }
-}
 
-neoForge {
-    version = project.neo_version
+    java.toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
 
-    runs {
-        client {
-            client()
-            gameDirectory = project.file('run/client')
+    sourceSets {
+        main {
+            java.srcDir "${common}/main/java"
+            resources.srcDir "${common}/main/resources"
         }
-        server {
-            server()
-            gameDirectory = project.file('run/server')
-            programArgument '--nogui'
-        }
-        configureEach {
-            logLevel = org.slf4j.event.Level.INFO
+        test {
+            java.srcDir "${common}/test/java"
         }
     }
 
-    mods {
-        "${mod_id}" {
-            sourceSet(sourceSets.main)
+    repositories {
+        maven {
+            name = 'CaffeineMC'
+            url = 'https://maven.caffeinemc.net/releases'
+            content { includeGroup 'net.caffeinemc' }
         }
     }
-}
 
-// The unit tests use Minecraft's packet classes and Netty directly, without starting the game.
-neoForge.addModdingDependenciesTo(sourceSets.test)
+    neoForge {
+        version = project.neo_version
 
-configurations {
-    runtimeClasspath.extendsFrom localRuntime
-}
+        runs {
+            client {
+                client()
+                gameDirectory = project.file('run/client')
+            }
+            server {
+                server()
+                gameDirectory = project.file('run/server')
+                programArgument '--nogui'
+            }
+            configureEach {
+                logLevel = org.slf4j.event.Level.INFO
+            }
+        }
 
-dependencies {
-    compileOnly "net.caffeinemc:sodium-neoforge-api:${sodium_version}"
-    localRuntime "net.caffeinemc:sodium-neoforge:${sodium_version}"
-
-    testImplementation platform('org.junit:junit-bom:5.13.4')
-    testImplementation 'org.junit.jupiter:junit-jupiter'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-}
-
-tasks.named('test', Test) {
-    useJUnitPlatform()
-}
-
-var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
-    var replaceProperties = [
-            minecraft_version_range: minecraft_version_range,
-            neo_version            : neo_version,
-            sodium_version_range   : sodium_version_range,
-            mod_id                 : mod_id,
-            mod_name               : mod_name,
-            mod_license            : mod_license,
-            mod_version            : mod_version,
-            mod_authors            : mod_authors,
-    ]
-    inputs.properties replaceProperties
-    expand replaceProperties
-    from 'src/main/templates'
-    into 'build/generated/sources/modMetadata'
-}
-sourceSets.main.resources.srcDir generateModMetadata
-neoForge.ideSyncTask generateModMetadata
-
-tasks.withType(JavaCompile).configureEach {
-    options.encoding = 'UTF-8'
-    options.compilerArgs << '-Xlint:all,-processing'
-}
-
-tasks.named('jar', Jar) {
-    var modId = mod_id
-    from('LICENSE') {
-        rename { "${it}_${modId}" }
+        mods {
+            "${mod_id}" {
+                sourceSet(sourceSets.main)
+            }
+        }
     }
-}
 
-idea {
-    module {
-        downloadSources = true
-        downloadJavadoc = true
+    // The unit tests use Minecraft's packet classes and Netty directly, without starting the game.
+    neoForge.addModdingDependenciesTo(sourceSets.test)
+
+    configurations {
+        // Mods the development client loads from its mods folder. Sodium ships as a wrapper jar with the mod
+        // nested inside, which older loader versions only unpack from the mods folder, not from the classpath.
+        devClientMods {
+            canBeConsumed = false
+            transitive = false
+        }
+    }
+
+    dependencies {
+        compileOnly 'org.jspecify:jspecify:1.0.0'
+        compileOnly "net.caffeinemc:sodium-neoforge-api:${sodium_version}"
+        devClientMods "net.caffeinemc:sodium-neoforge:${sodium_version}"
+
+        testImplementation platform('org.junit:junit-bom:5.13.4')
+        testImplementation 'org.junit.jupiter:junit-jupiter'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+
+    var syncDevClientMods = tasks.register('syncDevClientMods', Sync) {
+        from configurations.devClientMods
+        into 'run/client/mods'
+        // Leave mods added by hand alone.
+        preserve {
+            include '**'
+            exclude 'sodium-neoforge-*.jar'
+        }
+    }
+    tasks.named('prepareClientRun') {
+        dependsOn syncDevClientMods
+    }
+
+    tasks.named('test', Test) {
+        useJUnitPlatform()
+    }
+
+    var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+        var replaceProperties = [
+                minecraft_version_range: minecraft_version_range,
+                neo_version            : neo_version,
+                sodium_version_range   : sodium_version_range,
+                mod_id                 : mod_id,
+                mod_name               : mod_name,
+                mod_license            : mod_license,
+                mod_version            : mod_version,
+                mod_authors            : mod_authors,
+        ]
+        inputs.properties replaceProperties
+        expand replaceProperties
+        from "${common}/main/templates"
+        into 'build/generated/sources/modMetadata'
+    }
+    sourceSets.main.resources.srcDir generateModMetadata
+    neoForge.ideSyncTask generateModMetadata
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+        options.compilerArgs << '-Xlint:all,-processing'
+    }
+
+    tasks.named('jar', Jar) {
+        var modId = mod_id
+        from(license) {
+            rename { "${it}_${modId}" }
+        }
+    }
+
+    idea {
+        module {
+            downloadSources = true
+            downloadJavadoc = true
+        }
     }
 }
